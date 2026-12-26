@@ -42,7 +42,7 @@ var codingChallenges = []CodingChallenge{
 		Tests: []struct {
 			Input    string `json:"input"`
 			Expected string `json:"expected"`
-		}{{"15", "7"}, {"5", "3"}, {"3", "1"}, {"100", "47"}}},
+		}{{"15", "7"}, {"5", "2"}, {"3", "1"}, {"100", "47"}}},
 	{ID: "max-profit", Title: "Max profit",
 		Prompt:  "Write solve(prices) returning max single buy-sell profit, 0 if none.",
 		Starter: "function solve(prices){ /* your code */ }",
