@@ -293,10 +293,10 @@ async function loadStatus() {
       (s.plugin.connected ? "connected" : "offline") +
       ` · indexer height <b>${s.indexerHeight}</b> · tAARN test chain`;
     bar.innerHTML = text;
-    foot.innerHTML = "Arena Protocol · " + text;
+    if (foot) foot.innerHTML = "Arena Protocol · " + text;
   } catch (e) {
     bar.innerHTML = '<span class="bad">●</span> API unreachable';
-    foot.textContent = "Arena Protocol · API unreachable";
+    if (foot) foot.textContent = "Arena Protocol · API unreachable";
   }
 }
 loadStatus();
