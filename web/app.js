@@ -19,7 +19,7 @@ function fighterHTML(name) {
 
 async function loadBattles() {
   const battles = await getJSON("/api/battles");
-  document.getElementById("battle-list").innerHTML = battles.map(b => {
+  document.getElementById("battle-list").innerHTML = battles.length ? battles.map(b => {
     const total = b.poolA + b.poolB;
     const pctA = total ? (b.poolA / total) * 100 : 50;
     return `<article class="card" id="card-${b.id}">
@@ -36,7 +36,7 @@ async function loadBattles() {
       </div>
       <div class="msg" id="msg-${b.id}"></div>
     </article>`;
-  }).join("");
+  }).join("") : `<div class="card"><h3>No battles yet</h3><p class="muted">Create competitors below, create a battle above, or load demo data.</p></div>`;
 }
 
 async function back(battleId, competitor) {
@@ -183,3 +183,59 @@ document.getElementById("fc-settle").addEventListener("click", async () => {
   } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
 });
 loadForecast();
+
+document.getElementById("load-demo").addEventListener("click", async () => {
+  await fetch("/api/demo", { method: "POST" });
+  await loadDirectory(); await Promise.all([loadBattles(), loadLeaderboard(), loadTerminal(), loadForecast()]);
+});
+document.getElementById("battle-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target), msg = e.target.querySelector(".msg");
+  const r = await fetch("/api/battles-create", { method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ a: f.get("a"), b: f.get("b"), division: f.get("division") }) });
+  const data = await r.json();
+  if (!r.ok) { msg.className = "msg err"; msg.textContent = data.error; return; }
+  msg.className = "msg"; msg.textContent = "Battle created.";
+  await loadBattles(); await loadForecast();
+});
+
+// Phase 1 embedded wallet: Ed25519 via WebCrypto, AES-GCM encrypted at rest.
+const hexOf = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+let walletPair = null;
+async function deriveKey(password, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+document.getElementById("wallet-create").addEventListener("click", async () => {
+  const msg = document.getElementById("wallet-msg"), out = document.getElementById("wallet-out");
+  const password = document.getElementById("wallet-password").value;
+  try {
+    walletPair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+    const pub = await crypto.subtle.exportKey("raw", walletPair.publicKey);
+    const hash = await crypto.subtle.digest("SHA-256", pub);
+    const address = hexOf(hash.slice(0, 20));
+    let stored = "not stored (no password given)";
+    if (password) {
+      const pkcs8 = await crypto.subtle.exportKey("pkcs8", walletPair.privateKey);
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveKey(password, salt);
+      const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, pkcs8);
+      localStorage.setItem("arena-wallet", JSON.stringify({
+        address, salt: hexOf(salt), iv: hexOf(iv), cipher: hexOf(cipher) }));
+      stored = "encrypted in this browser (AES-GCM, PBKDF2)";
+    }
+    out.innerHTML = `address <b>${address}</b><br>public key ${hexOf(pub)}<br>storage: ${stored}`;
+    msg.className = "msg"; msg.textContent = "Wallet created.";
+  } catch (e) { msg.className = "msg err"; msg.textContent = "Ed25519 WebCrypto unavailable in this browser: " + e.message; }
+});
+document.getElementById("wallet-sign").addEventListener("click", async () => {
+  const msg = document.getElementById("wallet-msg"), out = document.getElementById("wallet-out");
+  if (!walletPair) { msg.className = "msg err"; msg.textContent = "Create a wallet first."; return; }
+  const data = new TextEncoder().encode("arena-protocol phase1");
+  const sig = await crypto.subtle.sign({ name: "Ed25519" }, walletPair.privateKey, data);
+  const ok = await crypto.subtle.verify({ name: "Ed25519" }, walletPair.publicKey, sig, data);
+  out.innerHTML += `<br>signature ${hexOf(sig)}<br>verify <b>${ok}</b>`;
+});

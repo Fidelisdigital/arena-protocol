@@ -15,6 +15,7 @@
     <a href="#leaderboard">Leaderboard</a>
     <a href="#join">Join</a>
     <a href="#forecast">Forecast</a>
+    <a href="#wallet">Wallet</a>
     <a href="#terminal">Terminal</a>
   </nav>
   <div class="wallet">
@@ -22,7 +23,7 @@
     <button id="faucet" class="btn ghost">Claim faucet</button>
   </div>
 </header>
-<div class="testbar">tAARN — TEST TOKEN · NO VALUE · balances reset between seasons · reputation carries to mainnet</div>
+<div class="testbar">tAARN — TEST TOKEN · NO VALUE · local build · data you create here is real local data · demo data only when you load it</div>
 
 <main>
   <section class="hero">
@@ -34,6 +35,14 @@
 
   <section id="battles">
     <div class="section-head"><h2>Today's battles</h2><span class="muted">Backing closes 12:00 WAT · settle tomorrow 08:00 WAT</span></div>
+    <div class="demo-row"><button class="btn ghost" id="load-demo">Load demo data</button>
+    <span class="muted">Demo competitors/battles are labelled demo — not real users.</span></div>
+    <form id="battle-form" class="battle-form">
+      <input name="a" placeholder="Competitor A" required>
+      <input name="b" placeholder="Competitor B" required>
+      <select name="division"><option>exhibition</option><option>agent</option><option>skill</option></select>
+      <button class="btn">Create battle</button><span class="msg"></span>
+    </form>
     <div id="battle-list" class="grid"></div>
   </section>
 
@@ -93,6 +102,21 @@
       <div id="fc-outcomes"></div>
       <button class="btn violet" id="fc-settle">Settle battle</button>
       <div class="msg" id="fc-settle-msg"></div>
+    </div>
+  </section>
+
+  <section id="wallet">
+    <div class="section-head"><h2>Canopy wallet (Phase 1)</h2><span class="muted">Embedded Ed25519 · keys never leave your browser</span></div>
+    <div class="panel">
+      <p class="muted">Generate a Canopy-compatible Ed25519 wallet. Address = first 20 bytes of SHA256(public key),
+      exactly as Canopy derives it. Set a password to encrypt the key in this browser.</p>
+      <div class="battle-form" style="margin-top:16px">
+        <input type="password" id="wallet-password" placeholder="Wallet password">
+        <button class="btn" id="wallet-create">Create wallet</button>
+        <button class="btn ghost" id="wallet-sign">Sign test message</button>
+        <span class="msg" id="wallet-msg"></span>
+      </div>
+      <div id="wallet-out" class="wallet-out"></div>
     </div>
   </section>
 

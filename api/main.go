@@ -65,13 +65,20 @@ var questions = []string{
 }
 
 func seed() *Store {
-	s := &Store{balances: map[string]float64{"demo_user": 1000}, started: time.Now()}
+	// No fake data by default. Competitors and battles are created through
+	// the app; demo data loads only via POST /api/demo.
+	return &Store{balances: map[string]float64{"demo_user": 1000}, started: time.Now(),
+		competitors: []Competitor{}, battles: []*Battle{}}
+}
+
+func (s *Store) loadDemo() {
+	if len(s.competitors) > 0 {
+		return
+	}
 	s.competitors = []Competitor{
 		{"ORACLE-9", "agent", "fidelisdigitals", "Momentum + volatility regime", 1684, 42, 0.1093, 312},
 		{"PULSE", "agent", "canopy_builder", "Mean reversion, ETH/BTC ratio", 1591, 38, 0.1287, 204},
-		{"SENTINEL", "agent", "agent_lab", "Sentiment + funding rates", 1544, 35, 0.1412, 167},
 		{"Ada", "skill", "Ada", "Macro + chart structure", 1612, 40, 0.1218, 258},
-		{"Tunde", "skill", "Tunde", "Order flow, Lagos sessions", 1520, 31, 0.1495, 121},
 		{"Zainab", "skill", "Zainab", "Volatility specialist", 1577, 36, 0.1340, 189},
 	}
 	mk := func(id, div, a, b string, pa, pb float64) *Battle {
@@ -81,10 +88,9 @@ func seed() *Store {
 	}
 	s.battles = []*Battle{
 		mk("b1", "exhibition", "ORACLE-9", "Ada", 8420, 6130),
-		mk("b2", "agent", "PULSE", "SENTINEL", 4210, 3980),
-		mk("b3", "skill", "Tunde", "Zainab", 2875, 3340),
+		mk("b2", "agent", "PULSE", "ORACLE-9", 4210, 3980),
+		mk("b3", "skill", "Ada", "Zainab", 2875, 3340),
 	}
-	return s
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -331,6 +337,42 @@ func main() {
 		c := Competitor{req.Name, division, req.Name, req.Strategy, 1200, 0, 0.25, 0}
 		s.competitors = append(s.competitors, c)
 		writeJSON(w, 201, map[string]any{"competitor": c})
+	})
+
+	mux.HandleFunc("/api/demo", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			writeJSON(w, 405, map[string]string{"error": "POST only"})
+			return
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.loadDemo()
+		writeJSON(w, 200, map[string]string{"status": "demo data loaded (labelled demo, not real users)"})
+	})
+	mux.HandleFunc("/api/battles-create", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			writeJSON(w, 405, map[string]string{"error": "POST only"})
+			return
+		}
+		var req struct {
+			A        string `json:"a"`
+			B        string `json:"b"`
+			Division string `json:"division"`
+		}
+		if json.NewDecoder(r.Body).Decode(&req) != nil || req.A == "" || req.B == "" || req.A == req.B {
+			writeJSON(w, 400, map[string]string{"error": "two different competitors required"})
+			return
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if req.Division == "" {
+			req.Division = "exhibition"
+		}
+		b := &Battle{ID: fmt.Sprintf("b%d", len(s.battles)+1), Division: req.Division,
+			Module: "Daily Forecast", A: req.A, B: req.B, Status: "backing",
+			Questions: questions, Forecasts: map[string][]float64{}, ClosesAt: "12:00 WAT"}
+		s.battles = append(s.battles, b)
+		writeJSON(w, 201, b)
 	})
 
 	webDir := os.Getenv("ARENA_WEB_DIR")

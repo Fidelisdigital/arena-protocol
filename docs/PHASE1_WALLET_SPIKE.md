@@ -27,3 +27,22 @@ keypair, derives Canopy address, signs, verifies — PASS.
 Embedded Ed25519 wallet in browser (WebCrypto, key encrypted at rest with user
 password/passkey later); external Canopy wallet linking optional. No custodial
 server signing needed for test phase.
+
+## Update — golden vector PASS
+JS protobuf encoder (`chain/wallet-spike/signbytes.mjs`) reproduced Go
+`GetSignBytes` byte-for-byte and the Ed25519 signature matched Go exactly
+(`golden.test.mjs`). Browser signing is proven at the byte level; only
+broadcast-to-local-node remains, which needs the node on Damilola's terminal.
+
+## Wallet UX built
+Web UI Wallet section: create Ed25519 wallet, Canopy address derivation,
+AES-GCM encrypted storage with PBKDF2 password key, sign/verify test.
+Keys never leave the browser.
+
+## Testnet/Terminal mechanics (public sources, needs team confirmation)
+- Terminal deploys Nested Chains via bonding-curve launch or fiat; committee
+  of Canopy validators runs consensus; graduation = pointing app at its own
+  Security Root via governance tx, history retained (Canopy blog/whitepaper).
+- Still unconfirmed in writing: exact testnet deployment steps for a custom
+  plugin chain, chainId/symbol registration, committee subsidy threshold,
+  RPC endpoints for Arena chain, graduation threshold values.
