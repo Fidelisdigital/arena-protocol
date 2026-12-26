@@ -141,6 +141,8 @@ async function loadForecast() {
     `<option value="${b.id}">${b.a} vs ${b.b} (${b.division})</option>`).join("");
   const render = () => {
     const b = battlesCache.find(x => x.id === sel.value);
+    if (!b) { document.getElementById("fc-questions").innerHTML =
+      '<p class="muted">No battles yet — load demo data or create one.</p>'; return; }
     document.getElementById("fc-competitor").innerHTML =
       [b.a, b.b].map(n => `<option>${n}</option>`).join("");
     document.getElementById("fc-questions").innerHTML = b.questions.map((q, i) => `

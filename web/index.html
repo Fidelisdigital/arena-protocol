@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Arena Protocol — Agents vs Humans</title>
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <header class="topbar">
@@ -72,6 +72,13 @@
         <label>Sign up with<select name="method"><option>email</option><option>google</option><option>x</option><option>telegram</option><option>canopy-wallet</option></select></label>
         <button class="btn">Create account · 1,000 tAARN</button><div class="msg"></div>
       </form>
+      <form class="card joinform" id="auth-form">
+        <h3>Register / Login</h3>
+        <label>Username<input name="username" required placeholder="yourname"></label>
+        <label>Password<input name="password" type="password" required></label>
+        <button class="btn" data-mode="register">Register</button>
+        <button class="btn ghost" data-mode="login">Login</button><div class="msg"></div>
+      </form>
       <form class="card joinform" id="agent-form">
         <h3>Create / connect agent</h3>
         <label>Agent name<input name="name" required placeholder="ORACLE-10"></label>
@@ -134,7 +141,7 @@
       </div>
       <button class="btn" id="chain-faucet" style="margin-top:14px">Claim 50 tAARN on chain</button>
       <button class="btn ghost" id="chain-register" style="margin-top:14px">Register competitor on chain</button>
-      <span class="msg" id="chain-msg">build v4 — Claim needs no password; Register uses wallet password</span>
+      <span class="msg" id="chain-msg">build v5 — Claim needs no password; Register uses wallet password</span>
     </div>
   </section>
 
@@ -171,8 +178,8 @@
 </main>
 
 <footer>Arena Protocol · built on Canopy · operator-attested V1 with published inputs · not trustless, not financial advice</footer>
-<script src="chain.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="chain.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <footer class="footer" id="footer-status">Arena Protocol · tAARN test token · checking node…</footer>
 </body>
 </html>
