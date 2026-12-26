@@ -17,12 +17,13 @@ import (
 
 // --- Persistence: JSON file store (Postgres swap-in later, same shapes) ---
 type persisted struct {
-	Competitors []Competitor       `json:"competitors"`
-	Battles     []*Battle          `json:"battles"`
-	Balances    map[string]float64 `json:"balances"`
-	Wallets     map[string]string  `json:"wallets"`
-	Users       map[string]*User   `json:"users"`
-	IndexedTxs  []IndexedTx        `json:"indexedTxs"`
+	Competitors   []Competitor       `json:"competitors"`
+	Battles       []*Battle          `json:"battles"`
+	Balances      map[string]float64 `json:"balances"`
+	Wallets       map[string]string  `json:"wallets"`
+	Users         map[string]*User   `json:"users"`
+	IndexedTxs    []IndexedTx        `json:"indexedTxs"`
+	IndexedHeight uint64             `json:"indexedHeight"`
 }
 
 type User struct {
@@ -44,7 +45,7 @@ func (s *Store) save() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	b, _ := json.MarshalIndent(persisted{s.competitors, s.battles, s.balances,
-		s.wallets, s.users, s.indexedTxs}, "", "  ")
+		s.wallets, s.users, s.indexedTxs, s.indexedHeight}, "", "  ")
 	tmp := dataFile + ".tmp"
 	if os.WriteFile(tmp, b, 0644) == nil {
 		os.Rename(tmp, dataFile)
@@ -77,7 +78,20 @@ func (s *Store) load() {
 	if p.Users != nil {
 		s.users = p.Users
 	}
-	s.indexedTxs = p.IndexedTxs
+	// dedupe by hash (older builds re-indexed on restart)
+	seen := map[string]bool{}
+	for _, tx := range p.IndexedTxs {
+		if !seen[tx.Hash] {
+			seen[tx.Hash] = true
+			s.indexedTxs = append(s.indexedTxs, tx)
+			if tx.Height > s.indexedHeight {
+				s.indexedHeight = tx.Height
+			}
+		}
+	}
+	if p.IndexedHeight > s.indexedHeight {
+		s.indexedHeight = p.IndexedHeight
+	}
 }
 
 // --- Auth: register/login with bearer session tokens ---
@@ -143,7 +157,15 @@ func (s *Store) indexBlocks() {
 		for h := from + 1; h <= height; h++ {
 			txs := fetchBlockTxs(h)
 			s.mu.Lock()
-			s.indexedTxs = append(s.indexedTxs, txs...)
+			existing := map[string]bool{}
+			for _, e := range s.indexedTxs {
+				existing[e.Hash] = true
+			}
+			for _, tx := range txs {
+				if !existing[tx.Hash] {
+					s.indexedTxs = append(s.indexedTxs, tx)
+				}
+			}
 			s.indexedHeight = h
 			s.mu.Unlock()
 		}
