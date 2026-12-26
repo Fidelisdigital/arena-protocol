@@ -409,3 +409,45 @@ document.getElementById("chain-register").addEventListener("click", () =>
   chainAction(pw => window.arenaChain.register(pw,
     document.getElementById("chain-name").value,
     document.getElementById("chain-division").value)));
+
+// --- Page router: landing -> auth -> profile/app pages ---
+const PAGES = ["battles","directory","leaderboard","join","forecast","wallet","chain-actions","profile","coding","verification","terminal"];
+function showPage(page) {
+  const landing = document.getElementById("landing");
+  const auth = document.getElementById("auth");
+  const hero = document.querySelector(".app-hero");
+  landing.style.display = page === "home" ? "" : "none";
+  auth.style.display = page === "auth" ? "" : "none";
+  if (hero) hero.style.display = page === "battles" ? "" : "none";
+  PAGES.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = id === page ? "" : "none";
+  });
+  document.querySelectorAll("nav a").forEach(a =>
+    a.classList.toggle("active", a.getAttribute("href") === "#" + page));
+  document.getElementById("logout").style.display =
+    localStorage.getItem("arena-username") ? "" : "none";
+  window.scrollTo({top: 0, behavior: "smooth"});
+  if (page === "profile") loadProfile();
+}
+document.querySelectorAll("nav a").forEach(a =>
+  a.addEventListener("click", e => {
+    e.preventDefault();
+    showPage(a.getAttribute("href").slice(1));
+  }));
+document.querySelectorAll("[data-goto]").forEach(b =>
+  b.addEventListener("click", () => showPage(b.dataset.goto)));
+document.getElementById("logout").addEventListener("click", () => {
+  localStorage.removeItem("arena-username");
+  localStorage.removeItem("arena-token");
+  showPage("home");
+});
+// After register/login -> profile page
+const _origAuth = document.getElementById("auth-form");
+if (_origAuth) _origAuth.addEventListener("submit", () => {
+  setTimeout(() => {
+    if (localStorage.getItem("arena-username")) showPage("profile");
+  }, 600);
+});
+// Start: signed-in users land on profile, new users on landing
+showPage(localStorage.getItem("arena-username") ? "profile" : "home");
