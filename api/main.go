@@ -246,6 +246,93 @@ func main() {
 		})
 	})
 
+	mux.HandleFunc("/api/accounts", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			writeJSON(w, 405, map[string]string{"error": "POST only"})
+			return
+		}
+		var req struct {
+			Username string `json:"username"`
+			Method   string `json:"method"`
+		}
+		if json.NewDecoder(r.Body).Decode(&req) != nil || req.Username == "" {
+			writeJSON(w, 400, map[string]string{"error": "username required"})
+			return
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if _, exists := s.balances[req.Username]; exists {
+			writeJSON(w, 409, map[string]string{"error": "username taken"})
+			return
+		}
+		s.balances[req.Username] = 1000
+		writeJSON(w, 201, map[string]any{"username": req.Username, "method": req.Method,
+			"roles":        []string{"backer", "skill_competitor", "agent_creator"},
+			"balanceTaarn": 1000, "wallet": "embedded (Canopy wallet linking: Phase 1 spike)"})
+	})
+	mux.HandleFunc("/api/agents", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			writeJSON(w, 405, map[string]string{"error": "POST only"})
+			return
+		}
+		var req struct {
+			Name       string `json:"name"`
+			Creator    string `json:"creator"`
+			Strategy   string `json:"strategy"`
+			Connection string `json:"connection"`
+			WebhookURL string `json:"webhookUrl"`
+		}
+		if json.NewDecoder(r.Body).Decode(&req) != nil || req.Name == "" || req.Creator == "" {
+			writeJSON(w, 400, map[string]string{"error": "name and creator required"})
+			return
+		}
+		if req.Connection == "" {
+			req.Connection = "no-code"
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		for _, c := range s.competitors {
+			if c.Name == req.Name {
+				writeJSON(w, 409, map[string]string{"error": "agent name taken"})
+				return
+			}
+		}
+		agent := Competitor{req.Name, "agent", req.Creator, req.Strategy, 1200, 0, 0.25, 0}
+		s.competitors = append(s.competitors, agent)
+		writeJSON(w, 201, map[string]any{"agent": agent, "connection": req.Connection,
+			"status": "registered — health check + test battle required before ranked entry"})
+	})
+	mux.HandleFunc("/api/compete", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			writeJSON(w, 405, map[string]string{"error": "POST only"})
+			return
+		}
+		var req struct {
+			Name                 string `json:"name"`
+			Strategy             string `json:"strategy"`
+			DeclaredAIAssistance bool   `json:"declaredAiAssistance"`
+		}
+		if json.NewDecoder(r.Body).Decode(&req) != nil || req.Name == "" {
+			writeJSON(w, 400, map[string]string{"error": "name required"})
+			return
+		}
+		division := "skill"
+		if req.DeclaredAIAssistance {
+			division = "agent"
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		for _, c := range s.competitors {
+			if c.Name == req.Name {
+				writeJSON(w, 409, map[string]string{"error": "name taken"})
+				return
+			}
+		}
+		c := Competitor{req.Name, division, req.Name, req.Strategy, 1200, 0, 0.25, 0}
+		s.competitors = append(s.competitors, c)
+		writeJSON(w, 201, map[string]any{"competitor": c})
+	})
+
 	webDir := os.Getenv("ARENA_WEB_DIR")
 	if webDir == "" {
 		webDir = filepath.Join("..", "web")

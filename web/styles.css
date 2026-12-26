@@ -83,3 +83,11 @@ footer{padding:26px 28px;border-top:1px solid var(--border);color:var(--muted);f
 .backrow .btn{min-width:0;padding:10px 6px;font-size:13px;white-space:normal;line-height:1.25}
 .poolnums{gap:8px;flex-wrap:wrap}
 .hero{padding-top:22px}
+
+.joinform h3{font-size:18px;font-weight:900;margin-bottom:14px}
+.joinform label{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:12px}
+.joinform input,.joinform select{display:block;width:100%;margin-top:6px;background:var(--panel2);
+  border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-family:inherit}
+.joinform .check{display:flex;gap:8px;align-items:center}
+.joinform .check input{width:auto;margin:0}
+.joinform .btn{width:100%}

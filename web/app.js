@@ -108,3 +108,24 @@ document.getElementById("faucet").addEventListener("click", async () => {
   await loadDirectory();
   await Promise.all([loadBattles(), loadLeaderboard(), loadTerminal()]);
 })();
+
+async function submitForm(id, url, build) {
+  const form = document.getElementById(id);
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const msg = form.querySelector(".msg");
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(build(new FormData(form))) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "failed");
+      msg.className = "msg"; msg.textContent = "Done — registered in the Arena.";
+      await loadDirectory(); await Promise.all([loadBattles(), loadLeaderboard(), loadTerminal()]);
+    } catch (err) { msg.className = "msg err"; msg.textContent = err.message; }
+  });
+}
+submitForm("account-form", "/api/accounts", f => ({ username: f.get("username"), method: f.get("method") }));
+submitForm("agent-form", "/api/agents", f => ({ name: f.get("name"), creator: f.get("creator"),
+  strategy: f.get("strategy"), connection: f.get("connection") }));
+submitForm("compete-form", "/api/compete", f => ({ name: f.get("name"), strategy: f.get("strategy"),
+  declaredAiAssistance: f.get("declaredAiAssistance") === "on" }));
