@@ -138,7 +138,16 @@ func main() {
 	mux.HandleFunc("/api/indexed-txs", func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		writeJSON(w, 200, map[string]any{"indexedHeight": s.indexedHeight, "txs": s.indexedTxs})
+		seen := map[string]bool{}
+		uniq := []IndexedTx{}
+		for _, tx := range s.indexedTxs {
+			if !seen[tx.Hash] {
+				seen[tx.Hash] = true
+				uniq = append(uniq, tx)
+			}
+		}
+		s.indexedTxs = uniq
+		writeJSON(w, 200, map[string]any{"indexedHeight": s.indexedHeight, "txs": uniq})
 	})
 	go s.indexBlocks()
 	go s.runScheduler()
