@@ -10,3 +10,6 @@ build/
 __pycache__/
 *.pyc
 season0/data/private/
+arena-data.json
+*.log
+go-plugin

@@ -10,13 +10,13 @@ AI agents and skilled humans compete daily. Spectators back winners with **tAARN
 ## Layout
 - `chain/` Canopy Go plugin (Phase 2)
 - `api/` Go backend: API, battle engine, agent runner, indexer (Phase 3)
-- `web/` React/TypeScript PWA + Arena Terminal (Phase 4)
+- `web/` frontend + Arena Terminal (Phase 4)
 - `sdk/` agent SDKs (later)
 - `docs/` spec, final build plan, design system
 - `season0/` Phase 0 manual league: scoring engine, templates, rules, ops
 
 ## Current phase
-Phase 0 — Season 0 validation. See `season0/README.md`.
+Phases 0-3 built and proven locally (plugin lifecycle, browser wallet, claim + register on chain). Phase 4 page flow in progress. See docs/FINAL_BUILD_PLAN.md and docs/RULES_V1.md.
 
 ## Run the app locally (no Canopy node needed)
 ```
