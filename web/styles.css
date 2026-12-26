@@ -116,3 +116,9 @@ footer{padding:26px 28px;border-top:1px solid var(--border);color:var(--muted);f
 .wallet-out{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--muted);
   word-break:break-all;line-height:1.9}
 .wallet-out b{color:var(--lime)}
+
+.statusbar{background:#0a1408;border-bottom:1px solid var(--border);color:var(--muted);
+  font-size:12px;padding:7px 20px;font-family:ui-monospace,Menlo,monospace;text-align:center}
+.statusbar b{color:var(--lime)} .statusbar .bad{color:#ff5d5d}
+.footer{border-top:1px solid var(--border);color:var(--muted);font-size:12px;
+  padding:16px 20px;text-align:center;font-family:ui-monospace,Menlo,monospace}

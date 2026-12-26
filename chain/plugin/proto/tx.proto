@@ -1,0 +1,135 @@
+syntax = "proto3";
+package types;
+option go_package = "github.com/canopy-network/go-plugin/contract";
+
+import "google/protobuf/any.proto";
+// Transaction represents a request or action submitted to the network like transfer assets or perform other operations
+// within the blockchain system - THIS MUST MATCH lib.Transaction EXACTLY for signing
+message Transaction {
+  // message_type: The type of the transaction like 'send' or 'stake'
+  string message_type = 1; // @gotags: json:"messageType"
+  // msg: The actual transaction message payload, which is encapsulated in a generic message format
+  google.protobuf.Any msg = 2;
+  // signature: The cryptographic signature used to verify the authenticity of the transaction
+  Signature signature = 3;
+  // created_height: The height when the transaction was created - allows 'safe pruning'
+  uint64 created_height = 4; // @gotags: json:"createdHeight"
+  // time: The timestamp when the transaction was created - used as temporal entropy to prevent hash collisions in txs
+  uint64 time = 5;
+  // fee: The fee associated with processing the transaction
+  uint64 fee = 6;
+  // memo: An optional message or note attached to the transaction
+  string memo = 7;
+  // network_id: The identity of the network the transaction is intended for
+  uint64 network_id = 8; // @gotags: json:"networkID"
+  // chain_id: The identity of the committee the transaction is intended for
+  uint64 chain_id = 9; // @gotags: json:"chainID"
+  // nonce: The sender's protocol replay-protection nonce
+  uint64 nonce = 10;
+  // NOTE: CAN EXTEND FUNCTIONALITY BY ADDING ADDITIONAL FIELDS
+  // NO CONFLICT STARTING AT FIELD = 25
+}
+
+// MessageSend is a standard transfer transaction, taking tokens from the sender and transferring
+// them to the recipient
+message MessageSend {
+  // from_address: is the sender of the funds
+  bytes from_address = 1; // @gotags: json:"fromAddress"
+  // to_address: is the recipient of the funds
+  bytes to_address = 2; // @gotags: json:"toAddress"
+  // amount: is the amount of tokens in micro-denomination (uCNPY)
+  uint64 amount = 3;
+}
+
+// FeeParams is the parameter space that defines various amounts for transaction fees
+message FeeParams {
+  // send_fee: is the fee amount (in uCNPY) for Message Send
+  uint64 send_fee = 1; // @gotags: json:"sendFee"
+  // NO CONFLICT STARTING AT FIELD = 14
+}
+
+// A Signature is a digital signature is a cryptographic "fingerprint" created with a private key,
+// allowing others to verify the authenticity and integrity of a message using the corresponding public key
+message Signature {
+  // public_key: is a cryptographic code shared openly, used to verify digital signatures
+  bytes public_key = 1; // @gotags: json:"publicKey"
+  // signature: the bytes of the signature output from a private key which may be verified with the message and public
+  bytes signature = 2;
+}
+
+// Arena Protocol messages
+message MessageRegisterCompetitor {
+  bytes address = 1; // @gotags: json:"address"
+  string name = 2;
+  string division = 3; // agent | skill
+  string strategy = 4;
+}
+message MessageCreateBattle {
+  bytes creator_address = 1; // @gotags: json:"creatorAddress"
+  string battle_id = 2; // @gotags: json:"battleId"
+  bytes competitor_a = 3; // @gotags: json:"competitorA"
+  bytes competitor_b = 4; // @gotags: json:"competitorB"
+  string division = 5;
+}
+message MessageBackCompetitor {
+  bytes backer_address = 1; // @gotags: json:"backerAddress"
+  string battle_id = 2; // @gotags: json:"battleId"
+  bytes competitor = 3;
+  uint64 amount = 4;
+}
+message MessageCommitForecast {
+  bytes competitor = 1;
+  string battle_id = 2; // @gotags: json:"battleId"
+  bytes commitment = 3;
+}
+message MessageRevealForecast {
+  bytes competitor = 1;
+  string battle_id = 2; // @gotags: json:"battleId"
+  repeated uint64 forecasts_bps = 3; // @gotags: json:"forecastsBps"
+  bytes salt = 4;
+}
+message MessageSettleBattle {
+  bytes operator_address = 1; // @gotags: json:"operatorAddress"
+  string battle_id = 2; // @gotags: json:"battleId"
+  repeated uint64 outcomes = 3;
+}
+message MessageClaimPayout {
+  bytes backer_address = 1; // @gotags: json:"backerAddress"
+  string battle_id = 2; // @gotags: json:"battleId"
+}
+message MessageFaucetMint {
+  bytes address = 1;
+  uint64 amount = 2;
+}
+// State records
+message CompetitorRecord {
+  bytes address = 1;
+  string name = 2;
+  string division = 3;
+  string strategy = 4;
+  uint64 battles = 5;
+  uint64 wins = 6;
+}
+message BattleRecord {
+  string battle_id = 1;
+  string division = 2;
+  bytes competitor_a = 3;
+  bytes competitor_b = 4;
+  string status = 5; // backing | settled | refunded
+  uint64 pool_a = 6;
+  uint64 pool_b = 7;
+  bytes commit_a = 8;
+  bytes commit_b = 9;
+  repeated uint64 forecast_a = 10;
+  repeated uint64 forecast_b = 11;
+  bytes winner = 12;
+  uint64 brier_sum_a = 13;
+  uint64 brier_sum_b = 14;
+}
+message BackingRecord {
+  bytes backer = 1;
+  string battle_id = 2;
+  bytes competitor = 3;
+  uint64 amount = 4;
+  bool claimed = 5;
+}

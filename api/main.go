@@ -43,13 +43,14 @@ type Battle struct {
 }
 
 type Store struct {
-	mu          sync.Mutex
-	competitors []Competitor
-	battles     []*Battle
-	balances    map[string]float64
-	wallets     map[string]string
-	started     time.Time
-	requests    int
+	mu            sync.Mutex
+	competitors   []Competitor
+	battles       []*Battle
+	balances      map[string]float64
+	wallets       map[string]string
+	indexedHeight uint64
+	started       time.Time
+	requests      int
 }
 
 var questions = []string{
@@ -113,6 +114,8 @@ func main() {
 	s := seed()
 	mux := http.NewServeMux()
 
+	mux.HandleFunc("/api/status", statusHandler(s))
+	go s.runIndexer()
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"status": "ok", "token": "tAARN (TEST TOKEN — NO VALUE)",
 			"chain": "local adapter — Canopy plugin plugs in Phase 2"})

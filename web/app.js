@@ -277,3 +277,25 @@ async function loadProfile() {
   }
 }
 loadProfile();
+
+// Node / plugin / API connection checks + block height (header + footer)
+async function loadStatus() {
+  const bar = document.getElementById("statusbar");
+  const foot = document.getElementById("footer-status");
+  try {
+    const s = await getJSON("/api/status");
+    const dot = ok => ok ? "<b>●</b>" : '<span class="bad">●</span>';
+    const text = `${dot(true)} API ok · ${dot(s.node.connected)} Canopy node ` +
+      (s.node.connected ? `block <b>${s.node.height}</b>` : "offline") +
+      ` · ${dot(s.plugin.connected)} Arena plugin ` +
+      (s.plugin.connected ? "connected" : "offline") +
+      ` · indexer height <b>${s.indexerHeight}</b> · tAARN test chain`;
+    bar.innerHTML = text;
+    foot.innerHTML = "Arena Protocol · " + text;
+  } catch (e) {
+    bar.innerHTML = '<span class="bad">●</span> API unreachable';
+    foot.textContent = "Arena Protocol · API unreachable";
+  }
+}
+loadStatus();
+setInterval(loadStatus, 5000);
