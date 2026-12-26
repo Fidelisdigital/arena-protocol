@@ -122,6 +122,7 @@ func main() {
 	mux.HandleFunc("/api/status", statusHandler(s))
 	s.authHandlers(mux)
 	txProxyHandlers(mux)
+	agentHandlers(s, mux)
 	mux.HandleFunc("/api/prices", priceHandler)
 	mux.HandleFunc("/api/questions/today", func(w http.ResponseWriter, r *http.Request) {
 		q, err := dailyQuestions()
