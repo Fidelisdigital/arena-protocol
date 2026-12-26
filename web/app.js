@@ -165,7 +165,7 @@ document.getElementById("fc-submit").addEventListener("click", async () => {
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || "submit failed");
     msg.className = "msg"; msg.textContent = "Forecast committed. Reveal at 12:00 WAT.";
-  } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+  } catch (e) { msg.className = "msg err"; msg.textContent = "Error: " + e.message; console.error(e); }
 });
 document.getElementById("fc-settle").addEventListener("click", async () => {
   const msg = document.getElementById("fc-settle-msg");
@@ -183,7 +183,7 @@ document.getElementById("fc-settle").addEventListener("click", async () => {
       ? `Settled — ${s.reason}. Scores: ` + Object.entries(s.scores).map(([k,v]) => `${k} ${v.toFixed(4)}`).join(", ")
       : `Refunded — ${s.reason}.`;
     await loadBattles(); await loadTerminal();
-  } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+  } catch (e) { msg.className = "msg err"; msg.textContent = "Error: " + e.message; console.error(e); }
 });
 loadForecast();
 
@@ -382,11 +382,11 @@ loadCoding();
 // On-chain browser actions
 async function chainAction(fn) {
   const msg = document.getElementById("chain-msg");
-  msg.className = "msg"; msg.textContent = "signing…";
+  msg.className = "msg"; msg.textContent = "signing…"; console.log("chain action start");
   try {
     const r = await fn(document.getElementById("chain-password").value);
     msg.textContent = "submitted tx " + String(r.hash).slice(0, 24) + "… check Verification";
-  } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+  } catch (e) { msg.className = "msg err"; msg.textContent = "Error: " + e.message; console.error(e); }
 }
 document.getElementById("chain-faucet").addEventListener("click", () =>
   chainAction(pw => window.arenaChain.faucet(pw, 50000000)));
