@@ -331,3 +331,17 @@ async function loadPrices() {
 }
 loadPrices();
 setInterval(loadPrices, 30000);
+
+// Verification: indexed on-chain txs + real Terminal data
+async function loadVerification() {
+  try {
+    const d = await getJSON("/api/indexed-txs");
+    const rows = d.txs.slice(-20).reverse().map(tx =>
+      `block <b>${tx.height}</b> · ${tx.type} · ${tx.hash.slice(0,16)}… · from ${tx.sender.slice(0,12)}…`);
+    document.getElementById("indexed-txs").innerHTML =
+      `indexed height <b>${d.indexedHeight}</b> · ${d.txs.length} transactions<br>` +
+      (rows.join("<br>") || "no transactions yet");
+  } catch (e) { /* status bar reports */ }
+}
+loadVerification();
+setInterval(loadVerification, 10000);
