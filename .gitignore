@@ -1,0 +1,12 @@
+.env
+*.env
+keys/
+*.key
+*.pem
+node_modules/
+dist/
+build/
+.DS_Store
+__pycache__/
+*.pyc
+season0/data/private/
