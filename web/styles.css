@@ -91,3 +91,18 @@ footer{padding:26px 28px;border-top:1px solid var(--border);color:var(--muted);f
 .joinform .check{display:flex;gap:8px;align-items:center}
 .joinform .check input{width:auto;margin:0}
 .joinform .btn{width:100%}
+
+.forecast-controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.forecast-controls label{color:var(--muted);font-size:13px;font-weight:700}
+.forecast-controls select{display:block;width:100%;margin-top:6px;background:var(--panel2);
+  border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-family:inherit}
+.qrow{display:grid;grid-template-columns:1fr 180px 56px;gap:14px;align-items:center;
+  padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.qrow input[type=range]{width:100%;accent-color:var(--lime)}
+.qrow .pct{font-variant-numeric:tabular-nums;font-weight:800;color:var(--lime);text-align:right}
+.sep{border:0;border-top:1px solid var(--border);margin:26px 0}
+.settle-title{font-size:17px;font-weight:900;margin-bottom:6px}
+.orow{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:14px;color:var(--muted)}
+.orow input{accent-color:var(--lime);width:17px;height:17px}
+#fc-submit,#fc-settle{margin-top:18px}
+@media(max-width:680px){.forecast-controls{grid-template-columns:1fr}.qrow{grid-template-columns:1fr 110px 48px}}

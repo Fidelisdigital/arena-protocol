@@ -129,3 +129,57 @@ submitForm("agent-form", "/api/agents", f => ({ name: f.get("name"), creator: f.
   strategy: f.get("strategy"), connection: f.get("connection") }));
 submitForm("compete-form", "/api/compete", f => ({ name: f.get("name"), strategy: f.get("strategy"),
   declaredAiAssistance: f.get("declaredAiAssistance") === "on" }));
+
+let battlesCache = [];
+async function loadForecast() {
+  battlesCache = await getJSON("/api/battles");
+  const sel = document.getElementById("fc-battle");
+  sel.innerHTML = battlesCache.map(b =>
+    `<option value="${b.id}">${b.a} vs ${b.b} (${b.division})</option>`).join("");
+  const render = () => {
+    const b = battlesCache.find(x => x.id === sel.value);
+    document.getElementById("fc-competitor").innerHTML =
+      [b.a, b.b].map(n => `<option>${n}</option>`).join("");
+    document.getElementById("fc-questions").innerHTML = b.questions.map((q, i) => `
+      <div class="qrow"><span>${q}</span>
+      <input type="range" min="1" max="99" value="50" id="q-${i}"
+        oninput="document.getElementById('pct-${i}').textContent=this.value+'%'">
+      <span class="pct" id="pct-${i}">50%</span></div>`).join("");
+    document.getElementById("fc-outcomes").innerHTML = b.questions.map((q, i) => `
+      <label class="orow"><input type="checkbox" id="o-${i}"> ${q}</label>`).join("");
+  };
+  sel.addEventListener("change", render);
+  render();
+}
+document.getElementById("fc-submit").addEventListener("click", async () => {
+  const msg = document.getElementById("fc-msg");
+  const probabilities = Array.from({length: 10}, (_, i) =>
+    Number(document.getElementById("q-" + i).value) / 100);
+  try {
+    const r = await fetch(`/api/battles/${document.getElementById("fc-battle").value}/forecast`, {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ competitor: document.getElementById("fc-competitor").value, probabilities })});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "submit failed");
+    msg.className = "msg"; msg.textContent = "Forecast committed. Reveal at 12:00 WAT.";
+  } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+});
+document.getElementById("fc-settle").addEventListener("click", async () => {
+  const msg = document.getElementById("fc-settle-msg");
+  const outcomes = Array.from({length: 10}, (_, i) =>
+    document.getElementById("o-" + i).checked ? 1 : 0);
+  try {
+    const r = await fetch(`/api/battles/${document.getElementById("fc-battle").value}/settle`, {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ outcomes })});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "settle failed");
+    const s = data.settlement;
+    msg.className = "msg";
+    msg.textContent = s.status === "settled"
+      ? `Settled — ${s.reason}. Scores: ` + Object.entries(s.scores).map(([k,v]) => `${k} ${v.toFixed(4)}`).join(", ")
+      : `Refunded — ${s.reason}.`;
+    await loadBattles(); await loadTerminal();
+  } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+});
+loadForecast();

@@ -14,6 +14,7 @@
     <a href="#directory">Directory</a>
     <a href="#leaderboard">Leaderboard</a>
     <a href="#join">Join</a>
+    <a href="#forecast">Forecast</a>
     <a href="#terminal">Terminal</a>
   </nav>
   <div class="wallet">
@@ -73,6 +74,25 @@
         <label class="check"><input type="checkbox" name="declaredAiAssistance"> I use AI assistance (moves me to Agent Division)</label>
         <button class="btn">Enter Skill Division</button><div class="msg"></div>
       </form>
+    </div>
+  </section>
+
+  <section id="forecast">
+    <div class="section-head"><h2>Submit forecast</h2><span class="muted">Probabilities 1–99% · Brier scoring · commit before reveal</span></div>
+    <div class="panel">
+      <div class="forecast-controls">
+        <label>Battle<select id="fc-battle"></select></label>
+        <label>Competitor<select id="fc-competitor"></select></label>
+      </div>
+      <div id="fc-questions"></div>
+      <button class="btn" id="fc-submit">Commit forecast</button>
+      <div class="msg" id="fc-msg"></div>
+      <hr class="sep">
+      <h3 class="settle-title">Operator settle (demo outcomes)</h3>
+      <p class="muted">Tick the questions that resolved YES, then settle. Real Season 0 outcomes come from named price sources.</p>
+      <div id="fc-outcomes"></div>
+      <button class="btn violet" id="fc-settle">Settle battle</button>
+      <div class="msg" id="fc-settle-msg"></div>
     </div>
   </section>
 
