@@ -49,6 +49,9 @@ type Store struct {
 	balances      map[string]float64
 	wallets       map[string]string
 	indexedHeight uint64
+	users         map[string]*User
+	sessions      map[string]string
+	indexedTxs    []IndexedTx
 	started       time.Time
 	requests      int
 }
@@ -69,7 +72,7 @@ var questions = []string{
 func seed() *Store {
 	// No fake data by default. Competitors and battles are created through
 	// the app; demo data loads only via POST /api/demo.
-	return &Store{balances: map[string]float64{"demo_user": 1000}, wallets: map[string]string{}, started: time.Now(),
+	return &Store{balances: map[string]float64{"demo_user": 1000}, wallets: map[string]string{}, users: map[string]*User{}, sessions: map[string]string{}, started: time.Now(),
 		competitors: []Competitor{}, battles: []*Battle{}}
 }
 
@@ -112,10 +115,26 @@ func (s *Store) findBattle(id string) *Battle {
 
 func main() {
 	s := seed()
+	s.load()
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/api/status", statusHandler(s))
-	go s.runIndexer()
+	s.authHandlers(mux)
+	mux.HandleFunc("/api/prices", priceHandler)
+	mux.HandleFunc("/api/questions/today", func(w http.ResponseWriter, r *http.Request) {
+		q, err := dailyQuestions()
+		if err != nil {
+			writeJSON(w, 502, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"questions": q, "source": "median Binance/Coinbase/Kraken"})
+	})
+	mux.HandleFunc("/api/indexed-txs", func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		writeJSON(w, 200, map[string]any{"indexedHeight": s.indexedHeight, "txs": s.indexedTxs})
+	})
+	go s.indexBlocks()
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"status": "ok", "token": "tAARN (TEST TOKEN — NO VALUE)",
 			"chain": "local adapter — Canopy plugin plugs in Phase 2"})
