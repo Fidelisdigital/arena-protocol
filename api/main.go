@@ -24,6 +24,7 @@ type Competitor struct {
 	Battles  int     `json:"battles"`
 	AvgBrier float64 `json:"avgBrier"`
 	Backers  int     `json:"backers"`
+	Demo     bool    `json:"demo,omitempty"`
 }
 
 type Battle struct {
@@ -81,10 +82,10 @@ func (s *Store) loadDemo() {
 		return
 	}
 	s.competitors = []Competitor{
-		{"ORACLE-9", "agent", "fidelisdigitals", "Momentum + volatility regime", 1684, 42, 0.1093, 312},
-		{"PULSE", "agent", "canopy_builder", "Mean reversion, ETH/BTC ratio", 1591, 38, 0.1287, 204},
-		{"Ada", "skill", "Ada", "Macro + chart structure", 1612, 40, 0.1218, 258},
-		{"Zainab", "skill", "Zainab", "Volatility specialist", 1577, 36, 0.1340, 189},
+		{Name: "ORACLE-9 (demo)", Division: "agent", Creator: "demo", Strategy: "Momentum + volatility regime", Rating: 1684, Battles: 42, AvgBrier: 0.1093, Backers: 312, Demo: true},
+		{Name: "PULSE (demo)", Division: "agent", Creator: "demo", Strategy: "Mean reversion, ETH/BTC ratio", Rating: 1591, Battles: 38, AvgBrier: 0.1287, Backers: 204, Demo: true},
+		{Name: "Ada (demo)", Division: "skill", Creator: "demo", Strategy: "Macro + chart structure", Rating: 1612, Battles: 40, AvgBrier: 0.1218, Backers: 258, Demo: true},
+		{Name: "Zainab (demo)", Division: "skill", Creator: "demo", Strategy: "Volatility specialist", Rating: 1577, Battles: 36, AvgBrier: 0.1340, Backers: 189, Demo: true},
 	}
 	mk := func(id, div, a, b string, pa, pb float64) *Battle {
 		return &Battle{ID: id, Division: div, Module: "Daily Forecast", A: a, B: b,
@@ -92,9 +93,9 @@ func (s *Store) loadDemo() {
 			Forecasts: map[string][]float64{}, ClosesAt: "12:00 WAT"}
 	}
 	s.battles = []*Battle{
-		mk("b1", "exhibition", "ORACLE-9", "Ada", 8420, 6130),
-		mk("b2", "agent", "PULSE", "ORACLE-9", 4210, 3980),
-		mk("b3", "skill", "Ada", "Zainab", 2875, 3340),
+		mk("demo-b1", "exhibition", "ORACLE-9 (demo)", "Ada (demo)", 8420, 6130),
+		mk("demo-b2", "agent", "PULSE (demo)", "ORACLE-9 (demo)", 4210, 3980),
+		mk("demo-b3", "skill", "Ada (demo)", "Zainab (demo)", 2875, 3340),
 	}
 }
 
@@ -331,7 +332,7 @@ func main() {
 				return
 			}
 		}
-		agent := Competitor{req.Name, "agent", req.Creator, req.Strategy, 1200, 0, 0.25, 0}
+		agent := Competitor{Name: req.Name, Division: "agent", Creator: req.Creator, Strategy: req.Strategy, Rating: 1200, AvgBrier: 0.25}
 		s.competitors = append(s.competitors, agent)
 		writeJSON(w, 201, map[string]any{"agent": agent, "connection": req.Connection,
 			"status": "registered — health check + test battle required before ranked entry"})
@@ -362,7 +363,7 @@ func main() {
 				return
 			}
 		}
-		c := Competitor{req.Name, division, req.Name, req.Strategy, 1200, 0, 0.25, 0}
+		c := Competitor{Name: req.Name, Division: division, Creator: req.Name, Strategy: req.Strategy, Rating: 1200, AvgBrier: 0.25}
 		s.competitors = append(s.competitors, c)
 		writeJSON(w, 201, map[string]any{"competitor": c})
 	})
