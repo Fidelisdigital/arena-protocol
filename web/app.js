@@ -345,3 +345,36 @@ async function loadVerification() {
 }
 loadVerification();
 setInterval(loadVerification, 10000);
+
+// Coding Sprint module
+let codingChallenges = [], codingStart = null;
+async function loadCoding() {
+  codingChallenges = await getJSON("/api/coding/challenges");
+  const sel = document.getElementById("coding-select");
+  sel.innerHTML = codingChallenges.map(c => `<option value="${c.id}">${c.title}</option>`).join("");
+  const show = () => {
+    const c = codingChallenges.find(x => x.id === sel.value);
+    document.getElementById("coding-prompt").textContent = c.prompt;
+    document.getElementById("coding-code").value = c.starter;
+    codingStart = null;
+    document.getElementById("coding-timer").textContent = " starts on first keystroke";
+  };
+  sel.addEventListener("change", show);
+  show();
+}
+document.getElementById("coding-code").addEventListener("input", () => {
+  if (!codingStart) codingStart = Date.now();
+});
+document.getElementById("coding-submit").addEventListener("click", async () => {
+  const msg = document.getElementById("coding-msg");
+  const seconds = codingStart ? Math.round((Date.now() - codingStart) / 1000) : 0;
+  const r = await fetch("/api/coding/submit", { method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ username: localStorage.getItem("arena-username") || "guest",
+      challengeId: document.getElementById("coding-select").value,
+      code: document.getElementById("coding-code").value, seconds }) });
+  const d = await r.json();
+  msg.className = "msg" + (d.allPassed ? "" : " err");
+  msg.textContent = `${d.passed}/${d.total} tests passed · score ${d.score} · ${seconds}s`;
+});
+loadCoding();

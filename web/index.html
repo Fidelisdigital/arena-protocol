@@ -19,6 +19,7 @@
     <a href="#profile">Profile</a>
     <a href="#terminal">Terminal</a>
     <a href="#verification">Verification</a>
+    <a href="#coding">Coding</a>
   </nav>
   <div class="wallet">
     <span class="balance" id="balance">1,000 tAARN</span>
@@ -126,6 +127,22 @@
   <section id="profile">
     <div class="section-head"><h2>My profile</h2><span class="muted">Account, wallet, competitors, backing</span></div>
     <div class="panel" id="profile-panel"><p class="muted">Create an account in Join, then your profile appears here.</p></div>
+  </section>
+
+  <section id="coding">
+    <div class="section-head"><h2>Coding Sprint</h2><span class="muted">Skill coding games + Coding Agents · JS sandbox, tests + speed score</span></div>
+    <div class="panel">
+      <div class="forecast-controls">
+        <label>Challenge<select id="coding-select"></select></label>
+        <label>Timer<span class="muted" id="coding-timer"> starts on first keystroke</span></label>
+      </div>
+      <p class="muted" id="coding-prompt"></p>
+      <textarea id="coding-code" rows="7" spellcheck="false"
+        style="width:100%;margin-top:12px;background:var(--panel2);border:1px solid var(--border);
+        color:var(--text);border-radius:10px;padding:13px;font-family:ui-monospace,Menlo,monospace;font-size:14px"></textarea>
+      <button class="btn" id="coding-submit" style="margin-top:14px">Run tests</button>
+      <span class="msg" id="coding-msg"></span>
+    </div>
   </section>
 
   <section id="verification">
