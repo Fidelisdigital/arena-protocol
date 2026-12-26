@@ -378,3 +378,19 @@ document.getElementById("coding-submit").addEventListener("click", async () => {
   msg.textContent = `${d.passed}/${d.total} tests passed · score ${d.score} · ${seconds}s`;
 });
 loadCoding();
+
+// On-chain browser actions
+async function chainAction(fn) {
+  const msg = document.getElementById("chain-msg");
+  msg.className = "msg"; msg.textContent = "signing…";
+  try {
+    const r = await fn(document.getElementById("chain-password").value);
+    msg.textContent = "submitted tx " + String(r.hash).slice(0, 24) + "… check Verification";
+  } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+}
+document.getElementById("chain-faucet").addEventListener("click", () =>
+  chainAction(pw => window.arenaChain.faucet(pw, 50000000)));
+document.getElementById("chain-register").addEventListener("click", () =>
+  chainAction(pw => window.arenaChain.register(pw,
+    document.getElementById("chain-name").value,
+    document.getElementById("chain-division").value)));

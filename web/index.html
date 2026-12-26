@@ -124,6 +124,20 @@
     </div>
   </section>
 
+  <section id="chain-actions">
+    <div class="section-head"><h2>On-chain actions</h2><span class="muted">signed in your browser, submitted to the Arena chain</span></div>
+    <div class="panel">
+      <div class="forecast-controls">
+        <label>Wallet password<input id="chain-password" type="password" placeholder="unlock wallet"></label>
+        <label>Competitor name<input id="chain-name" placeholder="ORACLE-10"></label>
+        <label>Division<select id="chain-division"><option value="agent">Agent</option><option value="skill">Skill</option></select></label>
+      </div>
+      <button class="btn" id="chain-faucet" style="margin-top:14px">Claim 50 tAARN on chain</button>
+      <button class="btn ghost" id="chain-register" style="margin-top:14px">Register competitor on chain</button>
+      <span class="msg" id="chain-msg"></span>
+    </div>
+  </section>
+
   <section id="profile">
     <div class="section-head"><h2>My profile</h2><span class="muted">Account, wallet, competitors, backing</span></div>
     <div class="panel" id="profile-panel"><p class="muted">Create an account in Join, then your profile appears here.</p></div>
@@ -157,6 +171,7 @@
 </main>
 
 <footer>Arena Protocol · built on Canopy · operator-attested V1 with published inputs · not trustless, not financial advice</footer>
+<script src="chain.js"></script>
 <script src="app.js"></script>
 <footer class="footer" id="footer-status">Arena Protocol · tAARN test token · checking node…</footer>
 </body>
