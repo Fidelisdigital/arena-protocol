@@ -19,7 +19,7 @@ async function unlockWallet(password){
   return {priv,address:saved.address,publicKey:saved.publicKey};
 }
 
-async function signAndSubmit(password,type,msgFields,msgBytes){
+async function signAndSubmit(password,type,msgFields,msgBytes,fee=10000){
   const {priv,address,publicKey}=await unlockWallet(password);
   const status=await (await fetch("/api/status")).json();
   const height=status.node.height||1;
@@ -28,10 +28,10 @@ async function signAndSubmit(password,type,msgFields,msgBytes){
   const typeUrl="type.googleapis.com/types.Message"+type.split("_").map(w=>w[0].toUpperCase()+w.slice(1)).join("");
   const any=concatB([bytesB(1,typeUrl),bytesB(2,msgBytes)]);
   const time=Date.now()*1000;
-  const signBytes=concatB([bytesB(1,type),bytesB(2,any),uintB(4,height),uintB(5,time),uintB(6,10000),bytesB(7,"arena-browser"),uintB(8,1),uintB(9,1),uintB(10,nonce)]);
+  const signBytes=concatB([bytesB(1,type),bytesB(2,any),uintB(4,height),uintB(5,time),uintB(6,fee),bytesB(7,"arena-browser"),uintB(8,1),uintB(9,1),uintB(10,nonce)]);
   const sig=new Uint8Array(await crypto.subtle.sign("Ed25519",priv,signBytes));
   const tx={type,msg:msgFields,signature:{publicKey,signature:hexB(sig)},
-    createdHeight:height,time,fee:10000,memo:"arena-browser",networkID:1,chainID:1,nonce};
+    createdHeight:height,time,fee,memo:"arena-browser",networkID:1,chainID:1,nonce};
   const r=await fetch("/api/tx/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(tx)});
   const d=await r.json();
   return {hash:typeof d==="string"?d:d.hash||JSON.stringify(d),address};
@@ -42,7 +42,7 @@ window.arenaChain={
     const saved=JSON.parse(localStorage.getItem("arena-wallet"));
     const addr=fromHexB(saved.address);
     const msg=concatB([bytesB(1,addr),uintB(2,amount)]);
-    return signAndSubmit(password,"faucet_mint",{address:saved.address,amount},msg);
+    return signAndSubmit(password,"faucet_mint",{address:saved.address,amount},msg,0);
   },
   async register(password,name,division){
     const saved=JSON.parse(localStorage.getItem("arena-wallet"));

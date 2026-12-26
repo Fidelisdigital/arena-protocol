@@ -96,7 +96,7 @@ func (c *Contract) CheckTx(request *PluginCheckRequest) *PluginCheckResponse {
 		return &PluginCheckResponse{Error: err}
 	}
 	// check for the minimum fee
-	if request.Tx.Fee < minFees.SendFee {
+	if request.Tx.MessageType != "faucet_mint" && request.Tx.Fee < minFees.SendFee {
 		return &PluginCheckResponse{Error: ErrTxFeeBelowStateLimit()}
 	}
 	// get the message

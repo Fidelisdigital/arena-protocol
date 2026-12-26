@@ -388,8 +388,21 @@ async function chainAction(fn) {
     msg.textContent = "submitted tx " + String(r.hash).slice(0, 24) + "… check Verification";
   } catch (e) { msg.className = "msg err"; msg.textContent = "Error: " + e.message; console.error(e); }
 }
-document.getElementById("chain-faucet").addEventListener("click", () =>
-  chainAction(pw => window.arenaChain.faucet(pw, 50000000)));
+document.getElementById("chain-faucet").addEventListener("click", async () => {
+  const msg = document.getElementById("chain-msg");
+  const saved = JSON.parse(localStorage.getItem("arena-wallet") || "null");
+  if (!saved) { msg.className = "msg err"; msg.textContent = "Create a wallet first (Wallet section)."; return; }
+  msg.className = "msg"; msg.textContent = "claiming 50 tAARN to " + saved.address.slice(0, 12) + "…";
+  try {
+    const r = await fetch("/api/faucet/claim", { method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ address: saved.address, amount: 50000000 }) });
+    const d = await r.json();
+    msg.textContent = r.ok ? "claimed! tx " + String(d).slice(0, 24) + "… balance lands next block, see Verification"
+      : "Error: " + (d.error || JSON.stringify(d));
+    if (!r.ok) msg.className = "msg err";
+  } catch (e) { msg.className = "msg err"; msg.textContent = "Error: " + e.message; }
+});
 document.getElementById("chain-register").addEventListener("click", () =>
   chainAction(pw => window.arenaChain.register(pw,
     document.getElementById("chain-name").value,
