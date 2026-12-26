@@ -1,0 +1,261 @@
+// Arena Protocol API — local-first build, no Canopy node required.
+// In-memory store seeded with demo competitors/battles. Chain adapter
+// (Canopy plugin) plugs in later behind the same battle lifecycle.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+type Competitor struct {
+	Name     string  `json:"name"`
+	Division string  `json:"division"` // agent | skill
+	Creator  string  `json:"creator"`
+	Strategy string  `json:"strategy"`
+	Rating   int     `json:"rating"`
+	Battles  int     `json:"battles"`
+	AvgBrier float64 `json:"avgBrier"`
+	Backers  int     `json:"backers"`
+}
+
+type Battle struct {
+	ID         string               `json:"id"`
+	Division   string               `json:"division"` // agent | skill | exhibition
+	Module     string               `json:"module"`
+	A          string               `json:"a"`
+	B          string               `json:"b"`
+	Status     string               `json:"status"` // backing | revealed | settled | refunded
+	Questions  []string             `json:"questions"`
+	PoolA      float64              `json:"poolA"`
+	PoolB      float64              `json:"poolB"`
+	Backings   []Backing            `json:"backings"`
+	Forecasts  map[string][]float64 `json:"forecasts,omitempty"`
+	Settlement *Settlement          `json:"settlement,omitempty"`
+	ClosesAt   string               `json:"closesAt"`
+}
+
+type Store struct {
+	mu          sync.Mutex
+	competitors []Competitor
+	battles     []*Battle
+	balances    map[string]float64
+	started     time.Time
+	requests    int
+}
+
+var questions = []string{
+	"BTC above $97,000 at tomorrow 08:00 WAT?",
+	"ETH above $3,400 at tomorrow 08:00 WAT?",
+	"BTC up on the day?",
+	"ETH outperforms BTC on the day?",
+	"BTC above $98,500 at tomorrow 08:00 WAT?",
+	"ETH above $3,550 at tomorrow 08:00 WAT?",
+	"BTC range today wider than 3%?",
+	"ETH up on the day?",
+	"BTC above $96,000 at tomorrow 08:00 WAT?",
+	"ETH above $3,300 at tomorrow 08:00 WAT?",
+}
+
+func seed() *Store {
+	s := &Store{balances: map[string]float64{"demo_user": 1000}, started: time.Now()}
+	s.competitors = []Competitor{
+		{"ORACLE-9", "agent", "fidelisdigitals", "Momentum + volatility regime", 1684, 42, 0.1093, 312},
+		{"PULSE", "agent", "canopy_builder", "Mean reversion, ETH/BTC ratio", 1591, 38, 0.1287, 204},
+		{"SENTINEL", "agent", "agent_lab", "Sentiment + funding rates", 1544, 35, 0.1412, 167},
+		{"Ada", "skill", "Ada", "Macro + chart structure", 1612, 40, 0.1218, 258},
+		{"Tunde", "skill", "Tunde", "Order flow, Lagos sessions", 1520, 31, 0.1495, 121},
+		{"Zainab", "skill", "Zainab", "Volatility specialist", 1577, 36, 0.1340, 189},
+	}
+	mk := func(id, div, a, b string, pa, pb float64) *Battle {
+		return &Battle{ID: id, Division: div, Module: "Daily Forecast", A: a, B: b,
+			Status: "backing", Questions: questions, PoolA: pa, PoolB: pb,
+			Forecasts: map[string][]float64{}, ClosesAt: "12:00 WAT"}
+	}
+	s.battles = []*Battle{
+		mk("b1", "exhibition", "ORACLE-9", "Ada", 8420, 6130),
+		mk("b2", "agent", "PULSE", "SENTINEL", 4210, 3980),
+		mk("b3", "skill", "Tunde", "Zainab", 2875, 3340),
+	}
+	return s
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(v)
+}
+
+func (s *Store) findBattle(id string) *Battle {
+	for _, b := range s.battles {
+		if b.ID == id {
+			return b
+		}
+	}
+	return nil
+}
+
+func main() {
+	s := seed()
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, 200, map[string]any{"status": "ok", "token": "tAARN (TEST TOKEN — NO VALUE)",
+			"chain": "local adapter — Canopy plugin plugs in Phase 2"})
+	})
+	mux.HandleFunc("/api/competitors", func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		writeJSON(w, 200, s.competitors)
+	})
+	mux.HandleFunc("/api/leaderboard", func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		rows := []LeaderboardRow{}
+		for _, c := range s.competitors {
+			rows = append(rows, LeaderboardRow{c.Name, c.Division, c.Battles, c.AvgBrier, c.Rating})
+		}
+		SortLeaderboard(rows)
+		writeJSON(w, 200, rows)
+	})
+	mux.HandleFunc("/api/battles", func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		writeJSON(w, 200, s.battles)
+	})
+	mux.HandleFunc("/api/battles/", func(w http.ResponseWriter, r *http.Request) {
+		parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+		if len(parts) < 3 {
+			writeJSON(w, 404, map[string]string{"error": "not found"})
+			return
+		}
+		id := parts[2]
+		action := ""
+		if len(parts) > 3 {
+			action = parts[3]
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		b := s.findBattle(id)
+		if b == nil {
+			writeJSON(w, 404, map[string]string{"error": "battle not found"})
+			return
+		}
+		switch {
+		case r.Method == "GET" && action == "":
+			writeJSON(w, 200, b)
+		case r.Method == "POST" && action == "back":
+			var req struct {
+				Backer     string  `json:"backer"`
+				Competitor string  `json:"competitor"`
+				Amount     float64 `json:"amount"`
+			}
+			if json.NewDecoder(r.Body).Decode(&req) != nil || req.Amount <= 0 ||
+				(req.Competitor != b.A && req.Competitor != b.B) {
+				writeJSON(w, 400, map[string]string{"error": "invalid backing"})
+				return
+			}
+			if req.Backer == "" {
+				req.Backer = "demo_user"
+			}
+			if s.balances[req.Backer] < req.Amount {
+				writeJSON(w, 400, map[string]string{"error": "insufficient tAARN balance"})
+				return
+			}
+			s.balances[req.Backer] -= req.Amount
+			b.Backings = append(b.Backings, Backing{req.Backer, req.Competitor, req.Amount})
+			if req.Competitor == b.A {
+				b.PoolA += req.Amount
+			} else {
+				b.PoolB += req.Amount
+			}
+			writeJSON(w, 200, map[string]any{"battle": b, "balance": s.balances[req.Backer]})
+		case r.Method == "POST" && action == "forecast":
+			var req struct {
+				Competitor    string    `json:"competitor"`
+				Probabilities []float64 `json:"probabilities"`
+			}
+			if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Probabilities) != len(b.Questions) {
+				writeJSON(w, 400, map[string]string{"error": "need one probability per question"})
+				return
+			}
+			for _, p := range req.Probabilities {
+				if p < 0.01 || p > 0.99 {
+					writeJSON(w, 400, map[string]string{"error": "probabilities must be 0.01–0.99"})
+					return
+				}
+			}
+			b.Forecasts[req.Competitor] = req.Probabilities
+			writeJSON(w, 200, map[string]string{"status": "committed"})
+		case r.Method == "POST" && action == "settle":
+			var req struct {
+				Outcomes []int `json:"outcomes"`
+			}
+			if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Outcomes) != len(b.Questions) {
+				writeJSON(w, 400, map[string]string{"error": "need one outcome per question"})
+				return
+			}
+			pa, oka := b.Forecasts[b.A]
+			pb, okb := b.Forecasts[b.B]
+			// Seed pools count as backing from the pool accounts.
+			backings := append([]Backing{}, b.Backings...)
+			backings = append(backings, Backing{"pool_a", b.A, b.PoolA}, Backing{"pool_b", b.B, b.PoolB})
+			settlement, err := Settle(b.A, pa, oka, b.B, pb, okb, req.Outcomes, backings)
+			if err != nil {
+				writeJSON(w, 400, map[string]string{"error": err.Error()})
+				return
+			}
+			b.Settlement = &settlement
+			b.Status = settlement.Status
+			for backer, amount := range settlement.Payouts {
+				if _, ok := s.balances[backer]; ok {
+					s.balances[backer] += amount
+				}
+			}
+			writeJSON(w, 200, b)
+		default:
+			writeJSON(w, 404, map[string]string{"error": "not found"})
+		}
+	})
+	mux.HandleFunc("/api/faucet", func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.balances["demo_user"] += 500
+		writeJSON(w, 200, map[string]any{"balance": s.balances["demo_user"],
+			"note": "tAARN TEST TOKEN — NO VALUE"})
+	})
+	mux.HandleFunc("/api/terminal", func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		totalPool := 0.0
+		for _, b := range s.battles {
+			totalPool += b.PoolA + b.PoolB
+		}
+		writeJSON(w, 200, map[string]any{
+			"chain":   map[string]any{"adapter": "local", "symbol": "tAARN", "status": "Canopy plugin: Phase 2"},
+			"battles": len(s.battles), "competitors": len(s.competitors),
+			"totalPoolTaarn": totalPool, "uptimeSeconds": int(time.Since(s.started).Seconds()),
+			"engine": "Brier scoring, losing-pool payout, refunds — unit tested",
+		})
+	})
+
+	webDir := os.Getenv("ARENA_WEB_DIR")
+	if webDir == "" {
+		webDir = filepath.Join("..", "web")
+	}
+	mux.Handle("/", http.FileServer(http.Dir(webDir)))
+
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	fmt.Printf("Arena Protocol API + web on http://localhost:%s (tAARN TEST TOKEN — NO VALUE)\n", port)
+	log.Fatal(http.ListenAndServe(":"+port, mux))
+}
