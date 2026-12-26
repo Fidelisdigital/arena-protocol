@@ -299,3 +299,35 @@ async function loadStatus() {
 }
 loadStatus();
 setInterval(loadStatus, 5000);
+
+// Real backend wiring: auth + live prices
+let authMode = "register";
+document.querySelectorAll("#auth-form button").forEach(b =>
+  b.addEventListener("click", () => authMode = b.dataset.mode));
+document.getElementById("auth-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target), msg = e.target.querySelector(".msg");
+  const r = await fetch("/api/auth/" + authMode, { method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ username: f.get("username"), password: f.get("password") }) });
+  const data = await r.json();
+  if (!r.ok) { msg.className = "msg err"; msg.textContent = data.error; return; }
+  localStorage.setItem("arena-username", data.username);
+  if (data.token) localStorage.setItem("arena-token", data.token);
+  msg.className = "msg"; msg.textContent = authMode === "register"
+    ? "Registered — 1,000 tAARN. Now create your wallet below." : "Logged in.";
+  await loadProfile();
+  document.getElementById("profile").scrollIntoView({ behavior: "smooth" });
+});
+async function loadPrices() {
+  try {
+    const p = await getJSON("/api/prices");
+    const s = await getJSON("/api/status");
+    document.getElementById("live-prices").innerHTML =
+      `<div><strong>$${fmt(Math.round(p.BTC.medianUsd))}</strong><span>BTC median</span></div>` +
+      `<div><strong>$${fmt(Math.round(p.ETH.medianUsd))}</strong><span>ETH median</span></div>` +
+      `<div><strong>${s.node.connected ? s.node.height : "offline"}</strong><span>node block</span></div>`;
+  } catch (e) { /* status bar already reports */ }
+}
+loadPrices();
+setInterval(loadPrices, 30000);

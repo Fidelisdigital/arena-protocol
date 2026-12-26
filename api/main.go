@@ -135,6 +135,10 @@ func main() {
 		writeJSON(w, 200, map[string]any{"indexedHeight": s.indexedHeight, "txs": s.indexedTxs})
 	})
 	go s.indexBlocks()
+	go s.runScheduler()
+	mux.HandleFunc("/api/scheduler/run", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, 200, map[string]any{"battlesCreated": s.createDailyBattles()})
+	})
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"status": "ok", "token": "tAARN (TEST TOKEN — NO VALUE)",
 			"chain": "local adapter — Canopy plugin plugs in Phase 2"})
