@@ -47,6 +47,7 @@ type Store struct {
 	competitors []Competitor
 	battles     []*Battle
 	balances    map[string]float64
+	wallets     map[string]string
 	started     time.Time
 	requests    int
 }
@@ -67,7 +68,7 @@ var questions = []string{
 func seed() *Store {
 	// No fake data by default. Competitors and battles are created through
 	// the app; demo data loads only via POST /api/demo.
-	return &Store{balances: map[string]float64{"demo_user": 1000}, started: time.Now(),
+	return &Store{balances: map[string]float64{"demo_user": 1000}, wallets: map[string]string{}, started: time.Now(),
 		competitors: []Competitor{}, battles: []*Battle{}}
 }
 
@@ -373,6 +374,57 @@ func main() {
 			Questions: questions, Forecasts: map[string][]float64{}, ClosesAt: "12:00 WAT"}
 		s.battles = append(s.battles, b)
 		writeJSON(w, 201, b)
+	})
+
+	mux.HandleFunc("/api/profile", func(w http.ResponseWriter, r *http.Request) {
+		username := r.URL.Query().Get("username")
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		balance, ok := s.balances[username]
+		if !ok {
+			writeJSON(w, 404, map[string]string{"error": "account not found — create it in Join"})
+			return
+		}
+		mine := []Competitor{}
+		for _, c := range s.competitors {
+			if c.Creator == username || c.Name == username {
+				mine = append(mine, c)
+			}
+		}
+		backed := []map[string]any{}
+		for _, b := range s.battles {
+			for _, bk := range b.Backings {
+				if bk.Backer == username {
+					backed = append(backed, map[string]any{"battle": b.A + " vs " + b.B,
+						"competitor": bk.Competitor, "amount": bk.Amount, "status": b.Status})
+				}
+			}
+		}
+		writeJSON(w, 200, map[string]any{"username": username, "balanceTaarn": balance,
+			"walletAddress": s.wallets[username], "roles": []string{"backer", "skill_competitor", "agent_creator"},
+			"competitors": mine, "backing": backed})
+	})
+	mux.HandleFunc("/api/profile/link-wallet", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			writeJSON(w, 405, map[string]string{"error": "POST only"})
+			return
+		}
+		var req struct {
+			Username string `json:"username"`
+			Address  string `json:"address"`
+		}
+		if json.NewDecoder(r.Body).Decode(&req) != nil || req.Username == "" || len(req.Address) != 40 {
+			writeJSON(w, 400, map[string]string{"error": "username and 40-char Canopy address required"})
+			return
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if _, ok := s.balances[req.Username]; !ok {
+			writeJSON(w, 404, map[string]string{"error": "account not found — create it first"})
+			return
+		}
+		s.wallets[req.Username] = req.Address
+		writeJSON(w, 200, map[string]any{"username": req.Username, "walletAddress": req.Address})
 	})
 
 	webDir := os.Getenv("ARENA_WEB_DIR")

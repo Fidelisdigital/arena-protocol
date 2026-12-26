@@ -120,6 +120,9 @@ async function submitForm(id, url, build) {
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "failed");
       msg.className = "msg"; msg.textContent = "Done — registered in the Arena.";
+      const uname = new FormData(form).get("username");
+      if (uname) { localStorage.setItem("arena-username", uname); await loadProfile();
+        document.getElementById("profile").scrollIntoView({ behavior: "smooth" }); }
       await loadDirectory(); await Promise.all([loadBattles(), loadLeaderboard(), loadTerminal()]);
     } catch (err) { msg.className = "msg err"; msg.textContent = err.message; }
   });
@@ -229,6 +232,16 @@ document.getElementById("wallet-create").addEventListener("click", async () => {
     }
     out.innerHTML = `address <b>${address}</b><br>public key ${hexOf(pub)}<br>storage: ${stored}`;
     msg.className = "msg"; msg.textContent = "Wallet created.";
+    const uname = localStorage.getItem("arena-username");
+    if (uname) {
+      await fetch("/api/profile/link-wallet", { method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ username: uname, address }) });
+      await loadProfile();
+      document.getElementById("profile").scrollIntoView({ behavior: "smooth" });
+    } else {
+      msg.textContent = "Wallet created. Create an account in Join to link it to your profile.";
+    }
   } catch (e) { msg.className = "msg err"; msg.textContent = "Ed25519 WebCrypto unavailable in this browser: " + e.message; }
 });
 document.getElementById("wallet-sign").addEventListener("click", async () => {
@@ -239,3 +252,28 @@ document.getElementById("wallet-sign").addEventListener("click", async () => {
   const ok = await crypto.subtle.verify({ name: "Ed25519" }, walletPair.publicKey, sig, data);
   out.innerHTML += `<br>signature ${hexOf(sig)}<br>verify <b>${ok}</b>`;
 });
+
+async function loadProfile() {
+  const username = localStorage.getItem("arena-username");
+  const panel = document.getElementById("profile-panel");
+  if (!username) return;
+  try {
+    const p = await getJSON("/api/profile?username=" + encodeURIComponent(username));
+    panel.innerHTML = `
+      <div class="vs" style="justify-content:flex-start;gap:18px">
+        <div class="avatar skill">${p.username.slice(0,2).toUpperCase()}</div>
+        <div><div class="name" style="font-weight:900;font-size:20px">${p.username}</div>
+        <div class="muted">${p.roles.join(" · ")}</div></div>
+      </div>
+      <div class="wallet-out">
+        balance <b>${fmt(p.balanceTaarn)} tAARN</b> (test token)<br>
+        wallet ${p.walletAddress ? "<b>" + p.walletAddress + "</b>" : "not linked — create one in Wallet above"}<br>
+        competitors: ${p.competitors.length ? p.competitors.map(c => c.name + " (" + c.division + ")").join(", ") : "none yet"}<br>
+        backing: ${p.backing.length ? p.backing.map(b => b.amount + " tAARN on " + b.competitor).join(", ") : "none yet"}
+      </div>`;
+    document.getElementById("balance").textContent = fmt(p.balanceTaarn) + " tAARN";
+  } catch (e) {
+    panel.innerHTML = `<p class="muted">${e.message}</p>`;
+  }
+}
+loadProfile();
