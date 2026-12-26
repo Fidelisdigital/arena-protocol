@@ -227,7 +227,7 @@ document.getElementById("wallet-create").addEventListener("click", async () => {
       const key = await deriveKey(password, salt);
       const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, pkcs8);
       localStorage.setItem("arena-wallet", JSON.stringify({
-        address, salt: hexOf(salt), iv: hexOf(iv), cipher: hexOf(cipher) }));
+        address, publicKey: hexOf(pub), salt: hexOf(salt), iv: hexOf(iv), cipher: hexOf(cipher) }));
       stored = "encrypted in this browser (AES-GCM, PBKDF2)";
     }
     out.innerHTML = `address <b>${address}</b><br>public key ${hexOf(pub)}<br>storage: ${stored}`;

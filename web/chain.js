@@ -10,7 +10,8 @@ const fromHexB=h=>Uint8Array.from(h.match(/../g).map(x=>parseInt(x,16)));
 
 async function unlockWallet(password){
   const saved=JSON.parse(localStorage.getItem("arena-wallet")||"null");
-  if(!saved) throw new Error("create a wallet first");
+  if(!saved) throw new Error("No wallet yet — create one in Wallet section first");
+  if(!saved.publicKey) throw new Error("Old wallet format — create a new wallet in Wallet section, then retry");
   const km=await crypto.subtle.importKey("raw",encT.encode(password),"PBKDF2",false,["deriveKey"]);
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:fromHexB(saved.salt),iterations:150000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
   const pkcs8=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromHexB(saved.iv)},key,fromHexB(saved.cipher));
